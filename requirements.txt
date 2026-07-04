@@ -1,0 +1,11 @@
+flask>=2.3
+anthropic>=0.40
+librosa>=0.10
+soundfile>=0.12
+numpy
+
+# Optional: pretrained instrument/timbre classifier (PANNs, AudioSet CNN14).
+# Heavier install (~torch + 300MB checkpoint on first run). The app works
+# without it, falling back to librosa-based timbral heuristics.
+# panns-inference
+# torch

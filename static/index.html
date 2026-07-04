@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Listening Practice</title>
+<style>
+  :root {
+    --bg: #f4f4f2;
+    --card: #ffffff;
+    --ink: #191918;
+    --muted: #6e6e69;
+    --line: #e4e4df;
+    --accent: #35507a;
+    --accent-ink: #ffffff;
+    --accent-soft: #eef2f8;
+    --rec: #b3372f;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    max-width: 660px; margin: 0 auto; padding: 40px 20px 80px;
+    line-height: 1.5;
+  }
+  header { margin-bottom: 28px; }
+  h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 1.7rem;
+       font-weight: 600; letter-spacing: -.01em; }
+  .tagline { color: var(--muted); font-size: .92rem; margin-top: 4px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px 24px; margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(20,20,15,.04);
+  }
+  .step-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%; flex: none;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: .8rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-title { font-weight: 600; font-size: .98rem; }
+  .step-sub { color: var(--muted); font-size: .82rem; margin-left: auto; }
+
+  label { display: block; font-size: .78rem; font-weight: 600; color: var(--muted);
+          text-transform: uppercase; letter-spacing: .05em; margin: 14px 0 5px; }
+  label:first-of-type { margin-top: 0; }
+  input[type=text] {
+    width: 100%; padding: 10px 12px; font-size: .95rem; font-family: inherit;
+    border: 1px solid var(--line); border-radius: 9px; background: #fcfcfb;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=text]:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft); background: #fff;
+  }
+  .opt-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .opt-letter {
+    width: 30px; height: 30px; flex: none; border-radius: 8px;
+    background: var(--accent-soft); color: var(--accent);
+    font-weight: 700; font-size: .85rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600;
+    padding: 10px 20px; border-radius: 10px; border: 1px solid transparent;
+    cursor: pointer; transition: background .15s, opacity .15s;
+  }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover:not(:disabled) { background: #2b4266; }
+  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn-ghost:hover:not(:disabled) { background: #f6f6f4; }
+  .btn-rec { background: var(--rec); color: #fff; }
+  .btn-rec:hover:not(:disabled) { background: #99271f; }
+
+  .rec-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #recTimer { font-variant-numeric: tabular-nums; font-weight: 600;
+              color: var(--rec); display: none; }
+  #recTimer::before {
+    content: ""; display: inline-block; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--rec); margin-right: 6px;
+    animation: blink 1.1s infinite;
+  }
+  @keyframes blink { 50% { opacity: .15; } }
+  #status { font-size: .85rem; color: var(--muted); margin-top: 12px; min-height: 1.2em; }
+  audio { width: 100%; margin-top: 12px; height: 40px; }
+
+  .spinner { display: inline-block; width: 14px; height: 14px;
+    border: 2px solid var(--line); border-top-color: var(--accent);
+    border-radius: 50%; margin-right: 7px; vertical-align: -2px;
+    animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error { color: var(--rec); font-weight: 600; }
+
+  /* result */
+  #result { display: none; border-top: 3px solid var(--accent); }
+  .result-head { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+  .answer-badge {
+    width: 52px; height: 52px; border-radius: 14px; flex: none;
+    background: var(--accent); color: #fff;
+    font-size: 1.6rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .answer-meta .answer-text { font-weight: 600; font-size: 1.05rem; }
+  .conf { display: inline-block; font-size: .74rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em;
+    padding: 2px 10px; border-radius: 999px; margin-top: 3px; }
+  .conf.high   { background: #e4f0e2; color: #2e5d2a; }
+  .conf.medium { background: #f7edd3; color: #7a5c14; }
+  .conf.low    { background: #f8e0dc; color: #8c2f27; }
+  #reasoning { margin-top: 14px; font-size: .93rem; white-space: pre-wrap; }
+  details { margin-top: 16px; font-size: .85rem; }
+  summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+  summary:hover { color: var(--ink); }
+  #featDesc { margin: 10px 0; color: var(--muted); }
+  pre { background: #f6f6f4; border: 1px solid var(--line); padding: 12px;
+        border-radius: 9px; overflow-x: auto; font-size: .78rem; }
+  footer { text-align: center; color: var(--muted); font-size: .78rem; margin-top: 32px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Music Listening Practice</h1>
+  <p class="tagline">Train your ear: record a musical excerpt, and Claude identifies it — and explains the aural patterns that give it away.</p>
+</header>
+
+<div class="card">
+  <div class="step-head">
+    <span class="step-num">1</span>
+    <span class="step-title">Question &amp; answer options</span>
+    <span class="step-sub">question is optional</span>
+  </div>
+  <label for="question">Question</label>
+  <input type="text" id="question" placeholder="e.g. Choose the best descriptor of the musical texture.">
+  <label>Options</label>
+  <div class="opt-row"><span class="opt-letter">A</span><input type="text" id="optA" placeholder="First option"></div>
+  <div class="opt-row"><span class="opt-letter">B</span><input type="text" id="optB" placeholder="Second option"></div>
+  <div class="opt-row"><span class="opt-letter">C</span><input type="text" id="optC" placeholder="Third option"></div>
+  <div class="opt-row"><span class="opt-letter">D</span><input type="text" id="optD" placeholder="Fourth option"></div>
+</div>
+
+<div class="card">
+  <div class="step-head">
+    <span class="step-num">2</span>
+    <span class="step-title">Record the excerpt</span>
+    <span class="step-sub">15&ndash;45 s works best</span>
+  </div>
+  <div class="rec-row">
+    <button id="recBtn" class="btn-rec">Start recording</button>
+    <button id="stopBtn" class="btn-ghost" disabled>Stop</button>
+    <span id="recTimer">0:00</span>
+  </div>
+  <div id="status">Play the clip out loud near your mic.</div>
+  <audio id="playback" controls style="display:none"></audio>
+</div>
+
+<div class="card">
+  <div class="step-head">
+    <span class="step-num">3</span>
+    <span class="step-title">Analyze</span>
+  </div>
+  <button id="analyzeBtn" class="btn-primary" disabled>Analyze recording</button>
+  <div id="analyzeStatus" style="margin-top:10px; font-size:.85rem;"></div>
+</div>
+
+<div class="card" id="result">
+  <div class="result-head">
+    <div class="answer-badge" id="answerLetter">?</div>
+    <div class="answer-meta">
+      <div class="answer-text" id="answerText"></div>
+      <span id="confBadge" class="conf"></span>
+    </div>
+  </div>
+  <div id="reasoning"></div>
+  <details>
+    <summary>Extracted audio features</summary>
+    <p id="featDesc"></p>
+    <pre id="featJson"></pre>
+  </details>
+</div>
+
+<footer>Runs locally &middot; recordings are deleted after each analysis</footer>
+
+<script>
+// --- WAV recording via Web Audio (no MediaRecorder/webm, so the Python
+// --- backend never needs ffmpeg: librosa reads plain PCM WAV directly) ---
+let audioCtx, sourceNode, procNode, mediaStream;
+let chunks = [], recSampleRate = 44100, wavBlob = null, timerId = null, t0 = 0;
+
+const recBtn = document.getElementById('recBtn');
+const stopBtn = document.getElementById('stopBtn');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const statusEl = document.getElementById('status');
+const playback = document.getElementById('playback');
+const recTimer = document.getElementById('recTimer');
+
+function fmtTime(s) {
+  return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+}
+
+recBtn.onclick = async () => {
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+  } catch (e) {
+    statusEl.innerHTML = '<span class="error">Microphone access denied: ' + e.message + '</span>';
+    return;
+  }
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  recSampleRate = audioCtx.sampleRate;
+  sourceNode = audioCtx.createMediaStreamSource(mediaStream);
+  procNode = audioCtx.createScriptProcessor(4096, 1, 1);
+  chunks = [];
+  procNode.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  sourceNode.connect(procNode);
+  procNode.connect(audioCtx.destination);
+  recBtn.disabled = true; stopBtn.disabled = false; analyzeBtn.disabled = true;
+  playback.style.display = 'none';
+  statusEl.textContent = 'Recording… play the clip near your mic.';
+  recTimer.style.display = 'inline';
+  t0 = Date.now();
+  timerId = setInterval(() => { recTimer.textContent = fmtTime((Date.now() - t0) / 1000); }, 250);
+};
+
+stopBtn.onclick = () => {
+  clearInterval(timerId);
+  recTimer.style.display = 'none';
+  procNode.disconnect(); sourceNode.disconnect();
+  mediaStream.getTracks().forEach(t => t.stop());
+  audioCtx.close();
+  recBtn.disabled = false; stopBtn.disabled = true;
+  recBtn.textContent = 'Re-record';
+
+  const total = chunks.reduce((n, c) => n + c.length, 0);
+  const pcm = new Float32Array(total);
+  let off = 0;
+  for (const c of chunks) { pcm.set(c, off); off += c.length; }
+  wavBlob = encodeWav(pcm, recSampleRate);
+  statusEl.textContent = 'Captured ' + (total / recSampleRate).toFixed(1) + 's of audio. Replay it below to check.';
+  playback.src = URL.createObjectURL(wavBlob);
+  playback.style.display = 'block';
+  analyzeBtn.disabled = false;
+};
+
+function encodeWav(samples, sampleRate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const v = new DataView(buf);
+  const wstr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wstr(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); wstr(8, 'WAVE');
+  wstr(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  wstr(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+// --- analyze ---
+analyzeBtn.onclick = async () => {
+  const opts = ['optA','optB','optC','optD'].map(id => document.getElementById(id).value.trim());
+  const st = document.getElementById('analyzeStatus');
+  if (!wavBlob) { st.innerHTML = '<span class="error">Record a clip first.</span>'; return; }
+  if (opts.some(o => !o)) { st.innerHTML = '<span class="error">Fill in all four options.</span>'; return; }
+
+  const fd = new FormData();
+  fd.append('audio', wavBlob, 'clip.wav');
+  fd.append('question', document.getElementById('question').value.trim());
+  fd.append('a', opts[0]); fd.append('b', opts[1]);
+  fd.append('c', opts[2]); fd.append('d', opts[3]);
+
+  analyzeBtn.disabled = true;
+  st.innerHTML = '<span class="spinner"></span>Extracting features and asking Claude…';
+  document.getElementById('result').style.display = 'none';
+  try {
+    const resp = await fetch('/api/analyze', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || ('HTTP ' + resp.status));
+    st.textContent = '';
+    document.getElementById('answerLetter').textContent = data.answer || '?';
+    document.getElementById('answerText').textContent = data.answer_text || '';
+    const badge = document.getElementById('confBadge');
+    badge.textContent = (data.confidence || '') + ' confidence';
+    badge.className = 'conf ' + (data.confidence || '');
+    document.getElementById('reasoning').textContent = data.reasoning || '';
+    document.getElementById('featDesc').textContent = data.features_description || '';
+    document.getElementById('featJson').textContent = JSON.stringify(data.features, null, 2);
+    document.getElementById('result').style.display = 'block';
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (e) {
+    st.innerHTML = '<span class="error">' + e.message + '</span>';
+  } finally {
+    analyzeBtn.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
